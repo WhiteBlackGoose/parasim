@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a5f96"><title>Gleitschirm-Simulator</title>
+<meta name="description" content="Gleitschirmfliegen im Browser: Thermik, Hangaufwind und Ziellandung. Auch offline.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Gleitschirm">
+<meta property="og:title" content="Gleitschirm-Simulator">
+<meta property="og:description" content="Gleitschirmfliegen im Browser: Thermik, Hangaufwind und Ziellandung.">
+<meta property="og:url" content="https://parasim.wbg.gg/">
+<meta property="og:image" content="https://parasim.wbg.gg/icons/icon-512.png">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#7fa9c9;color:#fff;font-family:system-ui,Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.top{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.ins{background:#0f2236b8;border-radius:14px;padding:9px 13px;font-variant-numeric:tabular-nums;font-size:13px;line-height:1.45}
+.ins b{font-size:27px;line-height:1.1;font-weight:800;display:block}.ins i{font-style:normal;font-weight:700}
+.nav{display:flex;gap:10px;margin-top:4px;align-items:center}.nav span{white-space:nowrap;display:flex;gap:4px;align-items:center}.nav svg{width:18px;height:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto;justify-content:flex-end;align-content:flex-start;max-width:112px}
+button{border:0;color:#fff;font:700 15px system-ui,Roboto,sans-serif}
+.btns button{width:48px;height:48px;border-radius:14px;background:#0f2236b8;padding:12px}
+.btns svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.menu .top,.menu .h,.menu #warn{visibility:hidden}.off{opacity:.45}
+.btns #bar.on,.btns #ohr.on{background:#f26a2a;color:#2b1005}.btns #lei:not(.on){opacity:.5}
+.lines{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;width:164px;pointer-events:none}
+#ll{left:12px}#lr{right:12px;justify-content:flex-end}.menu .lines,.nolines .lines{display:none}
+.lines button{pointer-events:auto;min-width:44px;height:44px;padding:0 9px;border-radius:13px;background:#0f2236b8;font-size:14px;box-shadow:inset 0 -4px var(--l)}
+.lines button.on{background:#fff;color:#0f2236}
+[data-line=brake]{--l:#f2b632}[data-line=ear]{--l:#f0569a}[data-line=a]{--l:#e8452c}[data-line=b]{--l:#4fb95f}[data-line=c]{--l:#4a8df0}
+#skin{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:15px}#prints{display:flex;gap:9px}
+#prints button{width:44px;height:44px;border-radius:50%;border:3px solid #ffffff40}#prints button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #f26a2a}
+button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+#warn{position:fixed;left:16px;right:16px;top:30%;text-align:center;font-size:19px;font-weight:800;text-shadow:0 1px 8px #000b,0 0 2px #000;pointer-events:none;text-wrap:balance}
+.h{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
+.h::before{content:'';position:absolute;left:-1.5px;bottom:44px;width:3px;height:100vh;background:var(--l)}.h path{stroke:var(--l)}
+.h svg{position:absolute;left:-36px;top:-46px;width:72px;height:80px}.h.on svg{filter:brightness(1.2)}
+.fp .h::before,.fp .h svg{display:none}
+#panel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 22px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(#0a1a2b00 20%,#0a1a2bee 62%)}
+#panel[hidden]{display:none}h1{font-size:clamp(34px,10vw,56px);line-height:1;letter-spacing:-.03em;font-weight:900}
+#txt{font-size:16px;line-height:1.5;margin:12px 0 20px;max-width:36em}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row button{border-radius:15px;padding:16px 22px;font-size:17px;background:#ffffff2b}.row #go{background:#f26a2a;color:#2b1005}
+@media(max-height:480px){#panel{background:linear-gradient(#0a1a2b00,#0a1a2bee 45%)}h1{font-size:30px}#txt{font-size:14px;margin:6px 0 12px}.btns{max-width:none}.lines{width:auto;max-width:44vw}#skin{margin-bottom:10px}#prints button{width:38px;height:38px}#warn{top:76px;left:215px;right:215px;font-size:17px}}
+@media(max-width:355px){.lines{width:146px;gap:5px}.lines button{min-width:40px;padding:0 6px;font-size:13px}
+#panel{padding:14px 16px}h1{font-size:30px}#txt{font-size:14px;line-height:1.4;margin:8px 0 12px}#skin{margin-bottom:12px}#printname{display:none}.row button{padding:13px 16px;font-size:16px}.nav{gap:7px}.ins{padding:9px 10px;font-size:12px}}
+@media(hover:none){#keys{display:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hl" class="h"><svg viewBox="0 0 72 80"><path d="M36 4 66 60v10H6V60z" fill="none" stroke="#f2b632" stroke-width="9" stroke-linejoin="round"/></svg></div>
+<div id="hr" class="h"><svg viewBox="0 0 72 80"><path d="M36 4 66 60v10H6V60z" fill="none" stroke="#f2b632" stroke-width="9" stroke-linejoin="round"/></svg></div>
+<div id="warn"></div>
+<div class="top"><div class="ins"><b><span id="va">0,0</span> <small style="font-size:14px">m/s</small></b>
+<div><i id="al"></i> m ü. M.</div><div><i id="ag"></i> m über Grund</div><div><i id="sp"></i> km/h, <i id="ti"></i></div>
+<div class="nav"><span><svg id="ar" viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z" fill="#ff8a55"/></svg>Ziel <i id="ld"></i></span><span><svg id="wa" viewBox="0 0 24 24"><path d="M12 3v18M6 9l6-6 6 6" fill="none" stroke="#bfe3ff" stroke-width="3"/></svg>Wind</span></div></div>
+<div class="btns">
+<button id="pau" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button id="cam" aria-label="Ansicht wechseln"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button id="snd" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+<button id="bar" aria-label="Beschleuniger"><svg viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg></button>
+<button id="ohr" aria-label="Ohren anlegen oder öffnen"><svg viewBox="0 0 24 24"><path d="M6 9q6-5 12 0M6 9l-2 6 3-1M18 9l2 6-3-1M7 10l5 10 5-10"/></svg></button>
+<button id="lei" aria-label="Leinenauswahl ein- oder ausblenden"><svg viewBox="0 0 24 24"><path d="M12 21V13M12 13L4 3M12 13l-3-10M12 13l3-10M12 13l8-10"/></svg></button></div></div>
+<div id="ll" class="lines"></div><div id="lr" class="lines"></div>
+<div id="panel"><h1 id="ttl">Gleitschirm-Simulator</h1><p id="txt">Jeder Daumen ist eine Hand: nach unten ziehen bremst, eine Seite allein lenkt, seitlich schieben verlagert das Gewicht.<br>Unten wählst du pro Hand die Leine: Bremse, Ohr, A, B oder C. Das Schirmsymbol legt beide Ohren an, der Doppelpfeil gibt Gas.<br>Landen: gegen den Wind anfliegen, knapp über dem Boden beide Bremsen durchziehen.<span id="keys"><br>Tasten: A/D einzeln oder S beidseitig ziehen, ←/→ Gewicht, 1–5 Leine, O Ohren, W Beschleuniger, C Ansicht, P Pause.</span></p>
+<div id="skin"><div id="prints" role="group" aria-label="Schirmdesign"></div><span id="printname"></span></div>
+<div class="row"><button id="go">Vom Berg starten</button><button id="tr">Landung üben</button><button id="inst" hidden>Installieren</button></div></div>
+<script>/*GAME*/</script>
+<script>
+(() => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const btn = document.getElementById('inst');
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  let prompt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; btn.hidden = false; });
+  addEventListener('appinstalled', () => { prompt = null; btn.hidden = true; });
+  // iOS has no install prompt, so explain the manual way there.
+  if (ios && !installed) btn.hidden = false;
+  btn.onclick = () => {
+    if (prompt) { prompt.prompt(); prompt = null; btn.hidden = true; }
+    else alert('Zum Installieren: Teilen-Symbol antippen, dann „Zum Home-Bildschirm“.');
+  };
+})();
+</script>
+</body></html>
